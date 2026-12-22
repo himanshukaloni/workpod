@@ -12,7 +12,7 @@ function Auth({ done }) {
     localStorage.token = data.token; done(data.user);
   }
   return <main className="auth">
-    <h1>TeamHub</h1>
+    <h1>workpod</h1>
     <h2>{join ? 'Register' : 'Log in'}</h2>
     <Form key={String(join)} submit={submit} label={join ? 'Create account' : 'Log in'} fields={[
       ...(join ? [['name', 'Name']] : []), ['email', 'Email', 'email'], ['password', 'Password', 'password'],
@@ -84,7 +84,7 @@ function App() {
   if (!ready) return null;
   return <>
     {!me ? <Auth done={setMe} /> : <>
-      <nav><b>TeamHub</b><span>{me.name}</span><Button kind="ghost" onClick={() => { localStorage.removeItem('token'); setMe(null); setBoard(null); }}>Log out</Button></nav>
+      <nav><b>workpod</b><span>{me.name}</span><Button kind="ghost" onClick={() => { localStorage.removeItem('token'); setMe(null); setBoard(null); }}>Log out</Button></nav>
       <main>{board ? <Board id={board} me={me} back={() => setBoard(null)} /> : <Home me={me} open={setBoard} />}</main>
     </>}
     {toast && <div className="toast" role="alert">{toast}</div>}
