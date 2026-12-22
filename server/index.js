@@ -6,10 +6,29 @@ import bcrypt from 'bcryptjs';
 import { User, Community, Task } from './models.js';
 
 const { MONGO_URI, JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD, CLIENT_URL, PORT = 5000 } = process.env;
-if (!JWT_SECRET) throw new Error('Set JWT_SECRET in .env');
 
 const app = express();
-app.use(cors({ origin: CLIENT_URL }), express.json());
+app.use(cors({ origin: CLIENT_URL?.replace(/\/$/, '') }), express.json());
+
+let ready;
+async function setup() {
+  const missing = ['MONGO_URI', 'JWT_SECRET'].filter((k) => !process.env[k]);
+  if (missing.length) throw new Error(`Missing env: ${missing.join(', ')}`);
+  await mongoose.connect(MONGO_URI, { serverSelectionTimeoutMS: 8000 });
+  if (ADMIN_EMAIL && ADMIN_PASSWORD && !(await User.exists({ isAdmin: true })))
+    await User.create({ name: 'Super admin', email: ADMIN_EMAIL.toLowerCase(), password: await bcrypt.hash(ADMIN_PASSWORD, 10), isAdmin: true });
+}
+app.use(async (req, res, next) => {
+  try {
+    await (ready ??= setup());
+    next();
+  } catch (err) {
+    ready = undefined;
+    console.error(err);
+    res.status(500).json({ message: err.message.startsWith('Missing env') ? err.message : 'Database connection failed. Check the server logs.' });
+  }
+});
+app.get('/', (req, res) => res.json({ ok: true }));
 
 const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
 const text = (v, label) => (typeof v === 'string' && v.trim()) || fail(400, `${label} is required`);
@@ -167,7 +186,5 @@ app.delete('/api/users/:id', async (req, res) => {
 
 app.use((err, req, res, next) => res.status(err.status || 500).json({ message: err.status ? err.message : 'Something went wrong' }));
 
-await mongoose.connect(MONGO_URI);
-if (ADMIN_EMAIL && ADMIN_PASSWORD && !(await User.exists({ isAdmin: true })))
-  await User.create({ name: 'Super admin', email: ADMIN_EMAIL, password: await bcrypt.hash(ADMIN_PASSWORD, 10), isAdmin: true });
-app.listen(PORT, () => console.log(`API on ${PORT}`));
+if (!process.env.VERCEL) app.listen(PORT, () => console.log(`API on ${PORT}`));
+export default app;
