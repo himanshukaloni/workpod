@@ -62,4 +62,3 @@ Open http://localhost:5173
 
 ## Before real users
 - Add rate limiting to login and registration
-- Add password reset
